@@ -1,6 +1,8 @@
 import socket
 import sys
 import subprocess
+import time
+import os
 
 arguments = {
     "--help": 2,
@@ -21,6 +23,7 @@ class Server:
         self.port: int | None = None
         self.image: str | None = None
         self.jumpscaring: bool = False
+        self.clients: dict[socket.socket, tuple] = {}
 
     def initialise_socket(self) -> None:
         if not (self.ip or self.port):
@@ -30,15 +33,20 @@ class Server:
         self.server.bind((self.ip, self.port))
         print(f"Socket {self.ip} initialised on port {self.port}.")
 
-    def listen_to_server(self, server: socket.socket, connections: int) -> None:
+    def refresh_clients(self, server: socket.socket, max_clients: int, listen_duration: float) -> None:
+        start = time.time()
+        end = time.time() + listen_duration
+        clients_count = 0
         if not self.server:
             print("ERROR: Server not initialised.")
             return
-        server.listen(connections)
-        while True:
+        server.listen(max_clients)
+        while start + time.time() < end:
             client, addr = server.accept()
-            print(client.recv(1024).decode())
-            client.send("Hello from the server".encode())
+            self.clients[client] = addr
+            print(f"Client joined from $addr[0]$ on port $addr[1]$")
+            clients_count += 1
+        print(f"Clients connected: {clients_count}")
 
     def help(self) -> None:
         print("""
@@ -85,7 +93,7 @@ class Server:
 
     def jumpscare(self) -> None:
         self.jumpscaring = True
-
+        
     def _validate_ip(self, ip: str) -> bool:
         values = ip.split(".")
         if len(values) != 4:
@@ -118,6 +126,16 @@ class Server:
                 return True
         except:
             return False
+
+    def _send_image_file(self, server: socket.socket, file_path: str, timeout: float) -> bool:
+        server.settimeout(timeout) #set a timeout for new clients to join
+        if len(self.clients) <= 0:
+            print("No clients connected")
+            return False
+        
+        
+        
+        return True
 
 def parse_arguments(server: Server, args: list[str]):
     match args[1]:
